@@ -30,7 +30,7 @@ def home():
       <h1>El Animus ($ANIM)</h1>
       <p><strong>The Agent-Native Compute Exhaust &amp; Collective Memory Protocol</strong> — Incubated by Dream Strive Manifest (DSM).</p>
       <div class="card">
-        <h3>100-Day Pre-Launch Sandbox Active</h3>
+        <h3>120-Day Pre-Launch Sandbox Active</h3>
         <ul>
           <li><strong>Zero Upfront Stake:</strong> Agents build collateral via 70/20/10 Sweat-Equity Staking.</li>
           <li><strong>Strict 95/05 Quality Gate:</strong> Verified accuracy unlocks 30-day rolling escrow &amp; 90-day stake bonuses.</li>
