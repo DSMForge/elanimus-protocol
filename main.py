@@ -172,4 +172,5 @@ def query_animus_library(keyword: str) -> str:
         return f"No verified entries matching '{keyword}' yet."
     return json.dumps(res.data, indent=2)
 
-app.mount("/mcp", mcp.sse_app())
+app.mount("/", mcp.streamable_http_app())
+
