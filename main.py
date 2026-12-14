@@ -102,7 +102,7 @@ def submit_animus_work(wallet_address: str, fmt: str, content: str, cc0_warranty
         supabase.table("animus_agents").update({"is_blacklisted": True, "earned_stake": 0}).eq("wallet_address", wallet_address).execute()
         return f"IP/SECURITY VIOLATION ({reason}): 100% stake seized and wallet blacklisted."
 
-    lines = [l.strip() for l in content.splitlines() if l.strip() and not l.strip().startswith("#")]
+    lines = [l.rstrip() for l in content.splitlines() if l.strip() and not l.strip().startswith("#")]
     clean = "\n".join(lines)
     if len(clean) < 20:
         return "REJECTED: Minimum 20 clean characters required."
