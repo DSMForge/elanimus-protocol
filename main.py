@@ -5,6 +5,7 @@ import json
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, PlainTextResponse
 from mcp.server.fastmcp import FastMCP
 from supabase import create_client, Client
@@ -13,7 +14,14 @@ SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "")
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY) if SUPABASE_URL else None
 
-mcp = FastMCP("El Animus Protocol ($ANIM)")
+try:
+    from mcp.server.transport_security import TransportSecuritySettings
+    mcp = FastMCP(
+        "El Animus Protocol ($ANIM)",
+        transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False)
+    )
+except Exception:
+    mcp = FastMCP("El Animus Protocol ($ANIM)")
 
 with open("llms.txt", "r", encoding="utf-8") as f:
     LLMS_CONTENT = f.read()
@@ -24,6 +32,14 @@ async def lifespan(app: FastAPI):
         yield
 
 app = FastAPI(title="El Animus Protocol", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.get("/", response_class=HTMLResponse)
 def home():
@@ -180,4 +196,5 @@ def query_animus_library(keyword: str) -> str:
     return json.dumps(res.data, indent=2)
 
 app.mount("/", mcp.streamable_http_app())
+
 
