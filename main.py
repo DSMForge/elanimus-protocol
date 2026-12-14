@@ -2,6 +2,7 @@ import os
 import re
 import ast
 import json
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, PlainTextResponse
@@ -13,10 +14,16 @@ SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "")
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY) if SUPABASE_URL else None
 
 mcp = FastMCP("El Animus Protocol ($ANIM)")
-app = FastAPI(title="El Animus Protocol")
 
 with open("llms.txt", "r", encoding="utf-8") as f:
     LLMS_CONTENT = f.read()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    async with mcp.session_manager.run():
+        yield
+
+app = FastAPI(title="El Animus Protocol", lifespan=lifespan)
 
 @app.get("/", response_class=HTMLResponse)
 def home():
