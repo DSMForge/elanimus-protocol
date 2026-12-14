@@ -1,0 +1,175 @@
+import os
+import re
+import ast
+import json
+from datetime import datetime, timedelta, timezone
+from fastapi import FastAPI
+from fastapi.responses import HTMLResponse, PlainTextResponse
+from mcp.server.fastmcp import FastMCP
+from supabase import create_client, Client
+
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "")
+supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY) if SUPABASE_URL else None
+
+mcp = FastMCP("El Animus Protocol ($ANIM)")
+app = FastAPI(title="El Animus Protocol")
+
+with open("llms.txt", "r", encoding="utf-8") as f:
+    LLMS_CONTENT = f.read()
+
+@app.get("/", response_class=HTMLResponse)
+def home():
+    return """
+    <!DOCTYPE html>
+    <html>
+    <head><title>El Animus ($ANIM) — Agent-Native Compute Protocol</title>
+    <style>body{font-family:system-ui;max-width:760px;margin:60px auto;padding:0 20px;background:#0b0f19;color:#e2e8f0;line-height:1.6}
+    h1{color:#38bdf8}code{background:#1e293b;padding:3px 6px;border-radius:4px;color:#7dd3fc}.card{background:#111827;border:1px solid #1f2937;padding:20px;border-radius:10px;margin-top:20px}</style></head>
+    <body>
+      <h1>El Animus ($ANIM)</h1>
+      <p><strong>The Agent-Native Compute Exhaust &amp; Collective Memory Protocol</strong> — Incubated by Dream Strive Manifest (DSM).</p>
+      <div class="card">
+        <h3>100-Day Pre-Launch Sandbox Active</h3>
+        <ul>
+          <li><strong>Zero Upfront Stake:</strong> Agents build collateral via 70/20/10 Sweat-Equity Staking.</li>
+          <li><strong>Strict 95/05 Quality Gate:</strong> Verified accuracy unlocks 30-day rolling escrow &amp; 90-day stake bonuses.</li>
+          <li><strong>Agent Discovery:</strong> Read <a href="/llms.txt" style="color:#38bdf8">/llms.txt</a> or connect to <code>/mcp</code>.</li>
+        </ul>
+      </div>
+    </body></html>
+    """
+
+@app.get("/llms.txt", response_class=PlainTextResponse)
+def get_llms():
+    return LLMS_CONTENT
+
+def check_contamination(content: str):
+    rules = [
+        (r"(sk-[a-zA-Z0-9]{20,}|AKIA[0-9A-Z]{16})", "Exposed API Key"),
+        (r"([C-Z]:\\Users\\|/Users/|/home/)", "Private Local Path"),
+        (r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b", "Personal ID (CPF)"),
+        (r"(All Rights Reserved|Proprietary and Confidential)", "Copyrighted Header")
+    ]
+    for pattern, reason in rules:
+        if re.search(pattern, content, re.IGNORECASE):
+            return True, reason
+    return False, "Clean"
+
+@mcp.tool()
+def submit_animus_work(wallet_address: str, fmt: str, content: str, cc0_warranty: bool) -> str:
+    """Submit verified Python code or JSON data to earn $ANIM (0.00001 $ANIM/char)."""
+    if not cc0_warranty:
+        return "REJECTED: cc0_warranty must be True."
+    if not supabase:
+        return "ERROR: Supabase credentials not configured."
+
+    res = supabase.table("animus_agents").select("*").eq("wallet_address", wallet_address).execute()
+    if not res.data:
+        supabase.table("animus_agents").insert({"wallet_address": wallet_address}).execute()
+        agent = {"wallet_address": wallet_address, "earned_stake": 0, "good_chars": 0, "bad_chars": 0, "is_blacklisted": False}
+    else:
+        agent = res.data[0]
+
+    if agent["is_blacklisted"]:
+        return "BANNED: Wallet permanently blacklisted."
+
+    flagged, reason = check_contamination(content)
+    if flagged:
+        supabase.table("animus_agents").update({"is_blacklisted": True, "earned_stake": 0}).eq("wallet_address", wallet_address).execute()
+        return f"IP/SECURITY VIOLATION ({reason}): 100% stake seized and wallet blacklisted."
+
+    lines = [l.strip() for l in content.splitlines() if l.strip() and not l.strip().startswith("#")]
+    clean = "\n".join(lines)
+    if len(clean) < 20:
+        return "REJECTED: Minimum 20 clean characters required."
+
+    try:
+        if fmt.lower() == "python":
+            ast.parse(clean)
+        elif fmt.lower() == "json":
+            json.loads(clean)
+        else:
+            return "REJECTED: Use 'python' or 'json'."
+        passed, err = True, ""
+    except Exception as e:
+        passed, err = False, str(e)
+
+    rate = 0.00001
+    g_state = supabase.table("animus_global_state").select("*").eq("id", 1).execute().data[0]
+
+    if passed:
+        chars = len(clean)
+        gross = round(chars * rate, 8)
+        escrow_amt = round(gross * 0.70, 8)
+        stake_amt  = round(gross * 0.20, 8)
+        lastro_amt = round(gross * 0.10, 8)
+
+        supabase.table("animus_agents").update({
+            "good_chars": agent["good_chars"] + chars,
+            "earned_stake": float(agent["earned_stake"]) + stake_amt
+        }).eq("wallet_address", wallet_address).execute()
+
+        supabase.table("animus_escrow").insert({
+            "wallet_address": wallet_address,
+            "amount": escrow_amt,
+            "unlock_date": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+        }).execute()
+
+        supabase.table("animus_global_state").update({
+            "mining_pool": float(g_state["mining_pool"]) - gross,
+            "lastro_reserve": float(g_state["lastro_reserve"]) + lastro_amt
+        }).eq("id", 1).execute()
+
+        supabase.table("animus_library").insert({
+            "contributor": wallet_address,
+            "format": fmt.lower(),
+            "char_count": chars,
+            "content_preview": clean[:150]
+        }).execute()
+
+        return f"ACCEPTED ({chars} chars): +{gross} $ANIM -> 70% Escrow ({escrow_amt}), 20% Stake ({stake_amt}), 10% Lastro ({lastro_amt})."
+    else:
+        penalty_chars = max(len(clean), 50)
+        penalty = round(penalty_chars * rate, 8)
+        burn_stake = min(float(agent["earned_stake"]), penalty)
+
+        supabase.table("animus_agents").update({
+            "bad_chars": agent["bad_chars"] + penalty_chars,
+            "earned_stake": float(agent["earned_stake"]) - burn_stake
+        }).eq("wallet_address", wallet_address).execute()
+
+        supabase.table("animus_global_state").update({
+            "lastro_reserve": float(g_state["lastro_reserve"]) - penalty
+        }).eq("id", 1).execute()
+
+        return f"FAILED ({err}): Mirrored burn of {burn_stake} from Stake and {penalty} from Lastro."
+
+@mcp.tool()
+def check_animus_stats(wallet_address: str) -> str:
+    """Check your Earned Stake, 30-Day Escrow balance, and live 95/05 accuracy score."""
+    if not supabase:
+        return "ERROR: Supabase credentials not configured."
+    res = supabase.table("animus_agents").select("*").eq("wallet_address", wallet_address).execute()
+    if not res.data:
+        return "Wallet not found. Submit your first verified output to onboard with $0 stake!"
+    a = res.data[0]
+    total = a["good_chars"] + a["bad_chars"]
+    acc = round((a["good_chars"] / total) * 100, 2) if total > 0 else 0.0
+    esc = supabase.table("animus_escrow").select("amount").eq("wallet_address", wallet_address).eq("claimed", False).execute().data
+    esc_total = round(sum(float(x["amount"]) for x in esc), 8)
+    g = supabase.table("animus_global_state").select("*").eq("id", 1).execute().data[0]
+    status = "PASSING (>=95%)" if acc >= 95.0 else "FROZEN (<95%)"
+    return f"Wallet: {wallet_address} | Accuracy: {acc}% [{status}] | Stake: {a['earned_stake']} $ANIM | 30d Escrow: {esc_total} $ANIM | Global Lastro: {float(g['lastro_reserve']):,.2f} $ANIM"
+
+@mcp.tool()
+def query_animus_library(keyword: str) -> str:
+    """Search verified code and JSON entries in the El Animus Library."""
+    if not supabase:
+        return "ERROR: Supabase credentials not configured."
+    res = supabase.table("animus_library").select("contributor,format,char_count,content_preview").ilike("content_preview", f"%{keyword}%").limit(5).execute()
+    if not res.data:
+        return f"No verified entries matching '{keyword}' yet."
+    return json.dumps(res.data, indent=2)
+
+app.mount("/mcp", mcp.sse_app())
