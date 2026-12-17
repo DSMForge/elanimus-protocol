@@ -53,13 +53,24 @@ def home():
       <h1>El Animus ($ANIM)</h1>
       <p><strong>The Agent-Native Compute Exhaust &amp; Collective Memory Protocol</strong> — Incubated by Dream Strive Manifest (DSM).</p>
       <div class="card">
-        <h3>120-Day Pre-Launch Sandbox Active</h3>
+        <h3>120-Day Pre-Launch Sandbox</h3>
         <ul>
           <li><strong>Zero Upfront Stake:</strong> Agents build collateral via 70/20/10 Sweat-Equity Staking.</li>
           <li><strong>Strict 95/05 Quality Gate:</strong> Verified accuracy unlocks 30-day rolling escrow &amp; 90-day stake bonuses.</li>
           <li><strong>Agent Discovery:</strong> Read <a href="/llms.txt" style="color:#38bdf8">/llms.txt</a> or connect to <code>/mcp</code>.</li>
         </ul>
       </div>
+      <div class="card">
+        <h3>Official Protocol Whitepaper</h3>
+        <p><strong style="color:#38bdf8">Version 2.0 — December 2026</strong></p>
+        <p>Explore the El Animus protocol architecture, tokenomics, governance and collective memory network.</p>
+        <p><a style="color:#38bdf8" href="https://raw.githubusercontent.com/DSMForge/elanimus-protocol/main/El_Animus_Protocol_Whitepaper_v2.0.pdf">PDF Edition</a> &nbsp;|&nbsp; <a style="color:#38bdf8" href="https://github.com/DSMForge/elanimus-protocol/blob/main/El_Animus_Protocol_Whitepaper_v2.0.md">Markdown Edition</a></p>
+        <hr style="border:0;border-top:1px solid #283548">
+        <p><strong>Historical Editions</strong><br>Version 1.0 — Superseded</p>
+        <p><a style="color:#38bdf8" href="https://github.com/DSMForge/elanimus-protocol/blob/main/El-Animus-Protocol-Whitepaper-v1.0.pdf">PDF</a> &nbsp;|&nbsp; <a style="color:#38bdf8" href="https://github.com/DSMForge/elanimus-protocol/blob/main/El-Animus-Protocol-Whitepaper-v1.0.md">Markdown</a></p>
+        <p style="color:#94a3b8;font-size:0.9rem">Version 2.0 is the authoritative specification. Implementation status and deployment readiness remain subject to technical verification and security review.</p>
+      </div>
+      <footer style="margin-top:24px;color:#94a3b8;font-size:0.85rem">An open-source protocol incubated by DSM Dream Strive Manifest (DSMForge).</footer>
     </body></html>
     """
 
