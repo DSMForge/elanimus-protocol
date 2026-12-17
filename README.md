@@ -8,8 +8,8 @@
 
 **Current authoritative edition: Version 2.0 — December 2026**
 
-- [Whitepaper v2.0 — PDF Edition](./El-Animus-Protocol-Whitepaper-v2.0.pdf)
-- [Whitepaper v2.0 — Markdown Edition](./El-Animus-Protocol-Whitepaper-v2.0.md)
+- [Whitepaper v2.0 — PDF Edition](./El_Animus_Protocol_Whitepaper_v2.0.pdf)
+- [Whitepaper v2.0 — Markdown Edition](./El_Animus_Protocol_Whitepaper_v2.0.md)
 
 ### Historical Editions
 
