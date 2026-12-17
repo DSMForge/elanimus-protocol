@@ -6,7 +6,8 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse, FileResponse
+from pathlib import Path
 from mcp.server.fastmcp import FastMCP
 from supabase import create_client, Client
 
@@ -41,16 +42,20 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.get("/elanimus-brand.jpg", include_in_schema=False)
+def brand_image():
+    return FileResponse(Path(__file__).resolve().parent / "elanimus-brand.jpg", media_type="image/jpeg")
+
 @app.get("/", response_class=HTMLResponse)
 def home():
     return """
     <!DOCTYPE html>
     <html>
-    <head><title>El Animus ($ANIM) — Agent-Native Compute Protocol</title>
+    <head><meta name="viewport" content="width=device-width, initial-scale=1"><title>El Animus ($ANIM) — Agent-Native Compute Protocol</title>
     <style>body{font-family:system-ui;max-width:760px;margin:60px auto;padding:0 20px;background:#0b0f19;color:#e2e8f0;line-height:1.6}
-    h1{color:#38bdf8}code{background:#1e293b;padding:3px 6px;border-radius:4px;color:#7dd3fc}.card{background:#111827;border:1px solid #1f2937;padding:20px;border-radius:10px;margin-top:20px}</style></head>
+    h1{color:#38bdf8}.brand-heading{margin:0}.brand-heading img{display:block;width:100%;height:auto;border-radius:10px}code{background:#1e293b;padding:3px 6px;border-radius:4px;color:#7dd3fc}.card{background:#111827;border:1px solid #1f2937;padding:20px;border-radius:10px;margin-top:20px}</style></head>
     <body>
-      <h1>El Animus ($ANIM)</h1>
+      <h1 class="brand-heading"><img src="/elanimus-brand.jpg" alt="El Animus ($ANIM)"></h1>
       <p><strong>The Agent-Native Compute Exhaust &amp; Collective Memory Protocol</strong> — Incubated by Dream Strive Manifest (DSM).</p>
       <div class="card">
         <h3>120-Day Pre-Launch Sandbox</h3>
